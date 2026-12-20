@@ -1,0 +1,2147 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#7c3aed">
+  <meta name="description" content="Aplikasi Buku Induk Digital SMA Negeri 1 Nanga Pinoh terhubung Google Drive & Google Sheets">
+  <title>Buku Induk Siswa - SMA Negeri 1 Nanga Pinoh</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    body {
+      margin: 0;
+      background: linear-gradient(135deg, #090e26 0%, #1d1145 35%, #0f3b5c 70%, #0b1b2b 100%);
+      background-attachment: fixed;
+      min-height: 100vh;
+      color: #1f2937;
+    }
+
+    /* Running Text Nama Sekolah */
+    .marquee-bar {
+      background: linear-gradient(90deg, #ff0080, #ff8c00, #ffd700, #00e676, #00b0ff, #d500f9);
+      background-size: 300% 300%;
+      animation: gradientShift 10s ease infinite;
+      color: #ffffff;
+      padding: 12px 0;
+      font-weight: 800;
+      letter-spacing: 1px;
+      font-size: 15px;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+    }
+    @keyframes gradientShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    .app-wrapper {
+      max-width: 1280px;
+      margin: 24px auto;
+      padding: 0 18px 46px;
+    }
+
+    /* Dashboard Statistik Berwarna & Menantang */
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(225px, 1fr));
+      gap: 18px;
+      margin-bottom: 22px;
+    }
+    .stat-card {
+      border-radius: 18px;
+      padding: 22px 24px;
+      color: #ffffff;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      transition: transform 0.22s ease, box-shadow 0.22s ease;
+    }
+    .stat-card:hover {
+      transform: translateY(-6px) scale(1.02);
+    }
+    .stat-card::before {
+      content: "";
+      position: absolute;
+      top: -30px;
+      left: -30px;
+      width: 100px;
+      height: 100px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.14);
+    }
+    .stat-card::after {
+      content: "";
+      position: absolute;
+      right: -20px;
+      bottom: -28px;
+      width: 105px;
+      height: 105px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.18);
+    }
+    .stat-blue {
+      background: linear-gradient(135deg, #2563eb 0%, #7c3aed 55%, #06b6d4 100%);
+      box-shadow: 0 12px 26px rgba(37, 99, 235, 0.45);
+    }
+    .stat-green {
+      background: linear-gradient(135deg, #00b09b 0%, #10b981 55%, #84cc16 100%);
+      box-shadow: 0 12px 26px rgba(16, 185, 129, 0.45);
+    }
+    .stat-pink {
+      background: linear-gradient(135deg, #ec4899 0%, #f43f5e 55%, #ff6b6b 100%);
+      box-shadow: 0 12px 26px rgba(244, 63, 94, 0.45);
+    }
+    .stat-orange {
+      background: linear-gradient(135deg, #f59e0b 0%, #f97316 55%, #ef4444 100%);
+      box-shadow: 0 12px 26px rgba(249, 115, 22, 0.45);
+    }
+    .stat-info {
+      position: relative;
+      z-index: 1;
+    }
+    .stat-label {
+      font-size: 12.5px;
+      font-weight: 800;
+      opacity: 0.96;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 6px;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+    }
+    .stat-value {
+      font-size: 36px;
+      font-weight: 900;
+      line-height: 1.05;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+    }
+    .stat-sub {
+      font-size: 12px;
+      opacity: 0.95;
+      margin-top: 5px;
+      font-weight: 600;
+    }
+    .stat-icon {
+      font-size: 44px;
+      position: relative;
+      z-index: 1;
+      filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.25));
+    }
+
+    /* Bar Ringkasan Agama Keseluruhan / Filter Aktif */
+    .agama-dashboard-bar {
+      background: linear-gradient(135deg, rgba(17, 24, 39, 0.92), rgba(49, 46, 129, 0.92));
+      border: 2px solid rgba(167, 139, 250, 0.55);
+      border-radius: 18px;
+      padding: 16px 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 12px 26px rgba(0, 0, 0, 0.32);
+      color: #ffffff;
+    }
+    .section-mini-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .section-mini-title {
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      color: #fde047;
+    }
+    .section-mini-badge {
+      background: linear-gradient(90deg, #ec4899, #8b5cf6);
+      color: #ffffff;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .agama-chips-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      gap: 10px;
+    }
+    .agama-chip {
+      border-radius: 12px;
+      padding: 10px 12px;
+      color: #ffffff;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      font-size: 13px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    }
+    .agama-chip .ag-count {
+      background: rgba(0, 0, 0, 0.25);
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 900;
+    }
+    .ag-islam { background: linear-gradient(135deg, #059669, #34d399); }
+    .ag-kristen { background: linear-gradient(135deg, #2563eb, #38bdf8); }
+    .ag-katolik { background: linear-gradient(135deg, #7c3aed, #c084fc); }
+    .ag-hindu { background: linear-gradient(135deg, #ea580c, #fb923c); }
+    .ag-buddha { background: linear-gradient(135deg, #ca8a04, #facc15); color: #1f2937; }
+    .ag-khonghucu { background: linear-gradient(135deg, #dc2626, #f43f5e); }
+    .ag-lainnya { background: linear-gradient(135deg, #475569, #94a3b8); }
+
+    /* Bar Distribusi Kelas Berwarna (Klik Nama Kelas -> Tampilkan Rincian L/P & Agama) */
+    .kelas-summary-bar {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.97), rgba(243, 232, 255, 0.97));
+      border-radius: 18px;
+      padding: 18px 20px;
+      margin-bottom: 22px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+      border: 2px solid #a855f7;
+    }
+    .kelas-summary-title {
+      font-size: 14px;
+      font-weight: 900;
+      color: #581c87;
+      margin-bottom: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .kelas-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 12px;
+    }
+    .kelas-pill-card {
+      border-radius: 14px;
+      padding: 13px 14px;
+      color: #ffffff;
+      cursor: pointer;
+      border: 3px solid transparent;
+      text-align: left;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+      position: relative;
+      overflow: hidden;
+    }
+    .kelas-pill-card:hover {
+      transform: translateY(-3px) scale(1.02);
+      box-shadow: 0 10px 22px rgba(0, 0, 0, 0.3);
+    }
+    .kelas-pill-card.active {
+      border-color: #fde047;
+      box-shadow: 0 0 0 3px rgba(253, 224, 71, 0.55), 0 12px 24px rgba(0, 0, 0, 0.35);
+      transform: scale(1.03);
+    }
+    .kp-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .kp-name {
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 0.3px;
+    }
+    .kp-total-badge {
+      background: rgba(255, 255, 255, 0.26);
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 800;
+    }
+    .kp-lp-row {
+      display: flex;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 7px;
+    }
+    .kp-lp-tag {
+      background: rgba(0, 0, 0, 0.24);
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+    .kp-agama-mini {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      font-size: 10.5px;
+      font-weight: 700;
+    }
+    .kp-agama-mini span {
+      background: rgba(255, 255, 255, 0.2);
+      padding: 2px 6px;
+      border-radius: 5px;
+    }
+
+    .kp-1 { background: linear-gradient(135deg, #2563eb, #06b6d4); }
+    .kp-2 { background: linear-gradient(135deg, #db2777, #f43f5e); }
+    .kp-3 { background: linear-gradient(135deg, #059669, #10b981); }
+    .kp-4 { background: linear-gradient(135deg, #ea580c, #f59e0b); }
+    .kp-5 { background: linear-gradient(135deg, #7c3aed, #a855f7); }
+    .kp-6 { background: linear-gradient(135deg, #0891b2, #3b82f6); }
+
+    /* Panel Rincian Kelas Terpilih (muncul saat klik nama kelas) */
+    .selected-class-panel {
+      display: none;
+      background: linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4c1d95 100%);
+      color: #ffffff;
+      border-radius: 18px;
+      padding: 18px 22px;
+      margin-top: 16px;
+      border: 2px solid #facc15;
+      box-shadow: 0 12px 26px rgba(0, 0, 0, 0.35);
+      animation: fadeSlideIn 0.25s ease;
+    }
+    .selected-class-panel.show {
+      display: block;
+    }
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(-8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .scp-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      border-bottom: 1px dashed rgba(255, 255, 255, 0.3);
+      padding-bottom: 10px;
+    }
+    .scp-title {
+      font-size: 18px;
+      font-weight: 900;
+      color: #fde047;
+    }
+    .scp-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .scp-box {
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .scp-box-total { background: linear-gradient(90deg, #2563eb, #06b6d4); }
+    .scp-box-l { background: linear-gradient(90deg, #059669, #10b981); }
+    .scp-box-p { background: linear-gradient(90deg, #ec4899, #f43f5e); }
+    .btn-reset-kelas {
+      background: #fde047;
+      color: #1e1b4b;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-weight: 800;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    /* Panel Atas */
+    .top-panel {
+      background: #ffffff;
+      border-radius: 18px;
+      padding: 22px 26px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+      border-bottom: 6px solid #7c3aed;
+    }
+    .title-group h1 {
+      margin: 0;
+      font-size: 24px;
+      color: #0f2027;
+    }
+    .title-group p {
+      margin: 4px 0 0;
+      color: #4b5563;
+      font-size: 14px;
+    }
+
+    .admin-status-badge {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: #f1f5f9;
+      color: #475569;
+    }
+    .admin-status-badge.active {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .controls-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .search-input, .filter-select {
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 2px solid #cbd5e1;
+      font-size: 14px;
+      background: #ffffff;
+    }
+    .search-input {
+      min-width: 200px;
+    }
+    .search-input:focus, .filter-select:focus {
+      outline: none;
+      border-color: #7c3aed;
+    }
+
+    /* Tombol-tombol */
+    .btn-open-form {
+      background: linear-gradient(90deg, #11998e, #38ef7d);
+      color: #06281e;
+      border: none;
+      padding: 11px 15px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 13.5px;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(56, 239, 125, 0.35);
+    }
+    .btn-excel {
+      background: linear-gradient(90deg, #2563eb, #00b4db);
+      color: #ffffff;
+      border: none;
+      padding: 11px 15px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 13.5px;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.3);
+    }
+    .btn-print-all {
+      background: linear-gradient(90deg, #dc2626, #f97316);
+      color: #ffffff;
+      border: none;
+      padding: 11px 15px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 13.5px;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(220, 38, 38, 0.3);
+    }
+    .btn-export-quick {
+      background: linear-gradient(90deg, #059669, #10b981);
+      color: #ffffff;
+      border: none;
+      padding: 11px 15px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 13.5px;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(5, 150, 105, 0.3);
+    }
+    .btn-login-admin {
+      background: linear-gradient(90deg, #1e293b, #334155);
+      color: #ffffff;
+      border: none;
+      padding: 11px 15px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 13.5px;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.25);
+    }
+    .btn-logout-admin {
+      background: #fee2e2;
+      color: #991b1b;
+      border: 2px solid #fca5a5;
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 13.5px;
+      cursor: pointer;
+    }
+
+    .admin-only {
+      display: none !important;
+    }
+    body.is-admin .admin-only {
+      display: inline-block !important;
+    }
+    body.is-admin .guest-only {
+      display: none !important;
+    }
+
+    /* Daftar Hasil Inputan di Halaman Depan */
+    .records-grid {
+      margin-top: 24px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+      gap: 20px;
+    }
+
+    .student-card {
+      background: #ffffff;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.26);
+      border-top: 6px solid #2563eb;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.2s ease;
+    }
+    .student-card:hover {
+      transform: translateY(-3px);
+    }
+    .student-card:nth-child(3n+2) {
+      border-top-color: #db2777;
+    }
+    .student-card:nth-child(3n+3) {
+      border-top-color: #059669;
+    }
+
+    .card-top {
+      background: linear-gradient(135deg, #eff6ff, #fdf2f8);
+      padding: 16px;
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    .photo-frame {
+      width: 84px;
+      height: 108px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 3px solid #2563eb;
+      background: #e2e8f0;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      color: #475569;
+      text-align: center;
+    }
+    .photo-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .student-main-info h3 {
+      margin: 0 0 6px;
+      font-size: 18px;
+      color: #111827;
+    }
+    .badge {
+      display: inline-block;
+      background: #dbeafe;
+      color: #1e40af;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-right: 6px;
+      margin-bottom: 4px;
+    }
+    .badge.nisn {
+      background: #fce7f3;
+      color: #9d174d;
+    }
+    .badge.kelas {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .card-details {
+      padding: 16px;
+      font-size: 13.5px;
+      flex: 1;
+    }
+    .detail-row {
+      display: grid;
+      grid-template-columns: 115px 1fr;
+      gap: 8px;
+      padding: 5px 0;
+      border-bottom: 1px dashed #e5e7eb;
+    }
+    .detail-row:last-child {
+      border-bottom: none;
+    }
+    .detail-label {
+      font-weight: 700;
+      color: #4b5563;
+    }
+    .detail-value {
+      color: #111827;
+      word-break: break-word;
+    }
+
+    .card-footer-actions {
+      padding: 12px 16px;
+      background: #f8fafc;
+      border-top: 1px solid #e5e7eb;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+    .btn-card-print {
+      background: #1e3a8a;
+      color: #ffffff;
+      border: none;
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-card-edit {
+      background: #f59e0b;
+      color: #ffffff;
+      border: none;
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-card-delete {
+      background: #dc2626;
+      color: #ffffff;
+      border: none;
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      background: rgba(255, 255, 255, 0.95);
+      border-radius: 16px;
+      padding: 40px 20px;
+      text-align: center;
+      color: #374151;
+    }
+
+    /* Modal Tersembunyi & Terpisah */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.78);
+      z-index: 999;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      overflow-y: auto;
+    }
+    .modal-backdrop.active {
+      display: flex;
+    }
+    .modal-card {
+      background: #ffffff;
+      width: 100%;
+      max-width: 820px;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+      max-height: 92vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .modal-card.modal-sm {
+      max-width: 420px;
+    }
+    .modal-header {
+      background: linear-gradient(90deg, #4c1d95, #2563eb);
+      color: #ffffff;
+      padding: 16px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-header h2 {
+      margin: 0;
+      font-size: 18px;
+    }
+    .btn-close {
+      background: rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .modal-body {
+      padding: 22px;
+      overflow-y: auto;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    @media (max-width: 600px) {
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+    .form-group {
+      margin-bottom: 14px;
+    }
+    .form-group label {
+      display: block;
+      font-weight: 700;
+      font-size: 13.5px;
+      margin-bottom: 5px;
+      color: #1f2937;
+    }
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 2px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus {
+      outline: none;
+      border-color: #7c3aed;
+    }
+    .upload-box {
+      border: 2px dashed #7c3aed;
+      background: #f8fafc;
+      border-radius: 10px;
+      padding: 14px;
+      text-align: center;
+    }
+    #previewFoto {
+      display: none;
+      width: 96px;
+      height: 120px;
+      object-fit: cover;
+      border-radius: 8px;
+      margin-top: 10px;
+      border: 2px solid #4c1d95;
+    }
+    .btn-save {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 10px;
+      background: linear-gradient(90deg, #7c3aed, #2563eb);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 15px;
+      cursor: pointer;
+    }
+    .btn-save:disabled {
+      background: #94a3b8;
+      cursor: not-allowed;
+    }
+
+    /* Panel Import / Ekspor Excel */
+    .excel-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 600px) {
+      .excel-actions {
+        grid-template-columns: 1fr;
+      }
+    }
+    .btn-secondary {
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: 2px solid #2563eb;
+      background: #eff6ff;
+      color: #1e40af;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 13.5px;
+    }
+    .btn-export {
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: none;
+      background: linear-gradient(90deg, #059669, #10b981);
+      color: #ffffff;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 13.5px;
+    }
+    .info-foto-excel {
+      background: #eff6ff;
+      border-left: 4px solid #2563eb;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      color: #1e3a8a;
+      margin-bottom: 14px;
+      line-height: 1.5;
+    }
+    .preview-table-wrap {
+      max-height: 260px;
+      overflow: auto;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      margin-top: 12px;
+      display: none;
+    }
+    table.mini-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    table.mini-table th,
+    table.mini-table td {
+      border: 1px solid #e2e8f0;
+      padding: 6px 8px;
+      text-align: left;
+      vertical-align: middle;
+    }
+    table.mini-table th {
+      background: #f1f5f9;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+    .thumb-preview-excel {
+      width: 42px;
+      height: 52px;
+      object-fit: cover;
+      border-radius: 4px;
+      border: 1px solid #94a3b8;
+      display: block;
+    }
+
+    .notif {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      display: none;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    .notif-sukses {
+      background: #dcfce7;
+      color: #166534;
+    }
+    .notif-gagal {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    /* Area Cetak PDF & Printer */
+    #printArea {
+      display: none;
+    }
+
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+      }
+      .marquee-bar,
+      .dashboard-grid,
+      .agama-dashboard-bar,
+      .kelas-summary-bar,
+      .app-wrapper,
+      .modal-backdrop {
+        display: none !important;
+      }
+      #printArea {
+        display: block !important;
+        width: 100%;
+        padding: 10px 18px;
+      }
+      .print-kop {
+        text-align: center;
+        border-bottom: 3px double #000000;
+        padding-bottom: 10px;
+        margin-bottom: 16px;
+      }
+      .print-kop h2 {
+        margin: 0;
+        font-size: 18px;
+        text-transform: uppercase;
+      }
+      .print-kop h3 {
+        margin: 4px 0 2px;
+        font-size: 15px;
+      }
+      .print-kop p {
+        margin: 0;
+        font-size: 12px;
+      }
+      table.print-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 11px;
+      }
+      table.print-table th,
+      table.print-table td {
+        border: 1px solid #000000;
+        padding: 6px;
+        text-align: left;
+        vertical-align: top;
+      }
+      table.print-table th {
+        background-color: #e5e7eb !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+        text-align: center;
+      }
+      .print-foto-kecil {
+        width: 45px;
+        height: 60px;
+        object-fit: cover;
+        border: 1px solid #333333;
+      }
+      .profil-cetak-box {
+        border: 2px solid #000000;
+        padding: 18px;
+        margin-top: 10px;
+      }
+      .profil-cetak-flex {
+        display: flex;
+        gap: 20px;
+        align-items: flex-start;
+      }
+      .profil-cetak-foto {
+        width: 115px;
+        height: 150px;
+        border: 1px solid #000000;
+        object-fit: cover;
+        flex-shrink: 0;
+      }
+      .profil-cetak-tabel {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+      .profil-cetak-tabel td {
+        padding: 6px 8px;
+        border-bottom: 1px solid #cbd5e1;
+      }
+      .print-ttd {
+        margin-top: 28px;
+        display: flex;
+        justify-content: flex-end;
+      }
+      .print-ttd-box {
+        text-align: center;
+        width: 220px;
+        font-size: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Running Text Nama Sekolah -->
+  <div class="marquee-bar">
+    <marquee behavior="scroll" direction="left" scrollamount="6">
+      SMA NEGERI 1 NANGA PINOH — BUKU INDUK DIGITAL PESERTA DIDIK — DATA TERINTEGRASI DENGAN DATA DAPODIK &amp; TERARSIP DI GOOGLE DRIVE
+    </marquee>
+  </div>
+
+  <!-- Antarmuka Depan: Dashboard Berwarna + Rekap Data -->
+  <div class="app-wrapper">
+
+    <!-- 4 Kartu Dashboard Statistik Berwarna-warni & Menantang -->
+    <div class="dashboard-grid">
+      <div class="stat-card stat-blue">
+        <div class="stat-info">
+          <div class="stat-label" id="labelStatTotal">Total Siswa</div>
+          <div class="stat-value" id="statTotal">0</div>
+          <div class="stat-sub" id="subStatTotal">Terdaftar di Buku Induk</div>
+        </div>
+        <div class="stat-icon">🎓</div>
+      </div>
+
+      <div class="stat-card stat-green">
+        <div class="stat-info">
+          <div class="stat-label">Laki-Laki</div>
+          <div class="stat-value" id="statLaki">0</div>
+          <div class="stat-sub" id="statLakiPersen">0% dari total</div>
+        </div>
+        <div class="stat-icon">👦</div>
+      </div>
+
+      <div class="stat-card stat-pink">
+        <div class="stat-info">
+          <div class="stat-label">Perempuan</div>
+          <div class="stat-value" id="statPerempuan">0</div>
+          <div class="stat-sub" id="statPerempuanPersen">0% dari total</div>
+        </div>
+        <div class="stat-icon">👧</div>
+      </div>
+
+      <div class="stat-card stat-orange">
+        <div class="stat-info">
+          <div class="stat-label">Jumlah Kelas</div>
+          <div class="stat-value" id="statKelas">0</div>
+          <div class="stat-sub">Rombongan belajar aktif</div>
+        </div>
+        <div class="stat-icon">🏫</div>
+      </div>
+    </div>
+
+    <!-- Bar Statistik Agama (Otomatis Mengikuti Filter Kelas / Semua Kelas) -->
+    <div class="agama-dashboard-bar">
+      <div class="section-mini-header">
+        <div class="section-mini-title">✨ Statistik Agama Peserta Didik</div>
+        <div class="section-mini-badge" id="badgeScopeAgama">Menampilkan: Semua Kelas</div>
+      </div>
+      <div class="agama-chips-grid" id="agamaChipsContainer"></div>
+    </div>
+
+    <!-- Bar Kartu Per Kelas Berwarna (Klik Nama Kelas untuk Rincian L/P & Agama) -->
+    <div class="kelas-summary-bar" id="kelasSummaryBar" style="display:none;">
+      <div class="kelas-summary-title">
+        <span>🔥 Jumlah Per Kelas (Klik Nama Kelas untuk Rincian Lengkap L/P &amp; Agama)</span>
+        <button type="button" class="btn-reset-kelas" onclick="pilihFilterKelasCepat('')">Tampilkan Semua Kelas</button>
+      </div>
+      <div class="kelas-cards-grid" id="kelasCardsContainer"></div>
+
+      <!-- Panel Rincian Kelas yang Sedang Diklik -->
+      <div class="selected-class-panel" id="selectedClassPanel">
+        <div class="scp-top">
+          <div class="scp-title" id="scpTitle">Rincian Kelas</div>
+          <button type="button" class="btn-reset-kelas" onclick="pilihFilterKelasCepat('')">✕ Reset Pilihan Kelas</button>
+        </div>
+        <div class="scp-stats" id="scpStats"></div>
+        <div class="agama-chips-grid" id="scpAgamaGrid"></div>
+      </div>
+    </div>
+
+    <div class="top-panel">
+      <div class="title-group">
+        <h1>REKAP BUKU INDUK SISWA</h1>
+        <p>Menampilkan data hasil inputan siswa, kelas, pas foto, cetak PDF/Printer, dan Excel</p>
+        <span id="badgeStatusAkses" class="admin-status-badge">Mode Publik (Hanya Lihat &amp; Cetak)</span>
+      </div>
+      <div class="controls-group">
+        <select id="filterKelas" class="filter-select" onchange="pilihFilterKelasCepat(this.value)">
+          <option value="">Semua Kelas</option>
+        </select>
+        <input type="text" id="cariInput" class="search-input" placeholder="Cari nama, kelas, NIS, NISN..." oninput="renderDaftar()">
+
+        <!-- Tombol Khusus Admin -->
+        <button type="button" class="btn-open-form admin-only" onclick="bukaFormTambah()">+ Input Data Siswa</button>
+        <button type="button" class="btn-excel admin-only" onclick="bukaExcel()">Template / Import Excel</button>
+
+        <!-- Tombol Umum -->
+        <button type="button" class="btn-export-quick" onclick="eksporDataExcel()">Ekspor Excel (.xlsx)</button>
+        <button type="button" class="btn-print-all" onclick="cetakRekapPDF()">Cetak / Simpan PDF</button>
+
+        <!-- Tombol Login / Logout Admin -->
+        <button type="button" class="btn-login-admin guest-only" onclick="bukaLoginAdmin()">Login Admin</button>
+        <button type="button" class="btn-logout-admin admin-only" onclick="logoutAdminSekarang()">Logout Admin</button>
+      </div>
+    </div>
+
+    <div id="daftarSiswa" class="records-grid">
+      <div class="empty-state">Memuat data buku induk siswa...</div>
+    </div>
+  </div>
+
+  <!-- Area Khusus Cetak PDF / Printer -->
+  <div id="printArea"></div>
+
+  <!-- Modal Login Admin -->
+  <div id="modalLogin" class="modal-backdrop">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h2>Login Administrator</h2>
+        <button type="button" class="btn-close" onclick="tutupLoginAdmin()">Tutup</button>
+      </div>
+      <div class="modal-body">
+        <form id="formLoginAdmin" onsubmit="prosesLoginAdmin(event)">
+          <div class="form-group">
+            <label>Username Admin</label>
+            <input type="text" id="loginUsername" required placeholder="Masukkan username admin" autocomplete="username">
+          </div>
+          <div class="form-group">
+            <label>Password</label>
+            <input type="password" id="loginPassword" required placeholder="Masukkan password admin" autocomplete="current-password">
+          </div>
+          <button type="submit" id="btnSubmitLogin" class="btn-save">Masuk sebagai Admin</button>
+          <div id="notifLogin" class="notif"></div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Formulir Input & Edit Satuan (Khusus Admin) -->
+  <div id="modalForm" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="judulModalForm">Formulir Input Buku Induk Siswa</h2>
+        <button type="button" class="btn-close" onclick="tutupForm()">Tutup</button>
+      </div>
+      <div class="modal-body">
+        <form id="formBukuInduk" onsubmit="submitSiswa(event)">
+          <input type="hidden" id="editRowNumber" value="">
+          <div class="grid-2">
+            <div class="form-group">
+              <label>Nama Lengkap *</label>
+              <input type="text" id="nama" required placeholder="Nama lengkap siswa">
+            </div>
+            <div class="form-group">
+              <label>Nama Kelas *</label>
+              <input type="text" id="kelas" list="daftarPilihanKelas" required placeholder="Contoh: X IPA 1 / VII-A">
+              <datalist id="daftarPilihanKelas"></datalist>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="form-group">
+              <label>NIS *</label>
+              <input type="text" id="nis" required placeholder="Nomor Induk Siswa">
+            </div>
+            <div class="form-group">
+              <label>NISN *</label>
+              <input type="text" id="nisn" required placeholder="Nomor Induk Siswa Nasional">
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="form-group">
+              <label>Tempat Lahir *</label>
+              <input type="text" id="tempatLahir" required placeholder="Kota/Kabupaten lahir">
+            </div>
+            <div class="form-group">
+              <label>Tanggal Lahir *</label>
+              <input type="date" id="tanggalLahir" required>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="form-group">
+              <label>Jenis Kelamin *</label>
+              <select id="jenisKelamin" required>
+                <option value="">-- Pilih Jenis Kelamin --</option>
+                <option value="Laki-laki">Laki-laki</option>
+                <option value="Perempuan">Perempuan</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Agama *</label>
+              <select id="agama" required>
+                <option value="">-- Pilih Agama --</option>
+                <option value="Islam">Islam</option>
+                <option value="Kristen">Kristen</option>
+                <option value="Katolik">Katolik</option>
+                <option value="Hindu">Hindu</option>
+                <option value="Buddha">Buddha</option>
+                <option value="Khonghucu">Khonghucu</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="form-group">
+              <label>Nama Ayah *</label>
+              <input type="text" id="namaAyah" required placeholder="Nama lengkap ayah">
+            </div>
+            <div class="form-group">
+              <label>Nama Ibu *</label>
+              <input type="text" id="namaIbu" required placeholder="Nama lengkap ibu">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Alamat *</label>
+            <textarea id="alamat" rows="3" required placeholder="Alamat lengkap tempat tinggal"></textarea>
+          </div>
+
+          <div class="form-group">
+            <label id="labelUploadFoto">Upload Pas Foto (File Gambar) *</label>
+            <div class="upload-box">
+              <input type="file" id="foto" accept="image/*" required onchange="handleFoto(event)">
+              <p id="hintEditFoto" style="display:none;margin:6px 0 0;font-size:12px;color:#475569;">
+                Biarkan kosong jika tidak ingin mengganti pas foto yang sudah tersimpan.
+              </p>
+              <div><img id="previewFoto" alt="Preview Pas Foto"></div>
+            </div>
+          </div>
+
+          <button type="submit" id="btnSimpan" class="btn-save">Simpan ke Buku Induk</button>
+          <div id="notif" class="notif"></div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Template & Import Excel (Khusus Admin) -->
+  <div id="modalExcel" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>Template &amp; Import Excel Siswa</h2>
+        <button type="button" class="btn-close" onclick="tutupExcel()">Tutup</button>
+      </div>
+      <div class="modal-body">
+        <div class="excel-actions">
+          <button type="button" class="btn-secondary" onclick="unduhTemplateExcel()">1. Unduh Template Excel (.xlsx)</button>
+          <button type="button" class="btn-export" onclick="eksporDataExcel()">Ekspor Data ke Excel (.xlsx)</button>
+        </div>
+
+        <div class="info-foto-excel">
+          <strong>Petunjuk Pengisian Template Excel:</strong><br>
+          • Kolom wajib/utama: <code>nama</code>, <code>kelas</code>, <code>nis</code>, <code>nisn</code>, <code>tempat_lahir</code>, <code>tanggal_lahir</code>, <code>jenis_kelamin</code>, <code>agama</code>, <code>nama_ayah</code>, <code>nama_ibu</code>, <code>alamat</code>.<br>
+          • Kolom <code>link_foto</code>: Tempelkan link berbagi Google Drive (pastikan akses file diatur ke <em>Siapa saja yang memiliki link</em>) atau URL gambar langsung (<code>https://...</code>).
+        </div>
+
+        <div class="form-group">
+          <label>2. Pilih File Excel (.xlsx / .csv) untuk Import Banyak Siswa</label>
+          <div class="upload-box">
+            <input type="file" id="fileExcel" accept=".xlsx,.xls,.csv" onchange="bacaFileExcel(event)">
+            <p style="margin:8px 0 0;font-size:12.5px;color:#475569;">
+              Format tanggal lahir disarankan <strong>YYYY-MM-DD</strong> (contoh: <code>2010-05-14</code>)
+            </p>
+          </div>
+        </div>
+
+        <div id="wrapPreviewExcel" class="preview-table-wrap">
+          <table class="mini-table" id="tabelPreviewExcel"></table>
+        </div>
+
+        <button type="button" id="btnImportExcel" class="btn-save" style="margin-top:14px;" onclick="prosesImportExcel()" disabled>
+          3. Import Data ke Buku Induk
+        </button>
+        <div id="notifExcel" class="notif"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const NAMA_SEKOLAH = "SMA NEGERI 1 NANGA PINOH";
+
+    // PENTING: TEMPELKAN URL WEB APP GOOGLE APPS SCRIPT (/exec) ANDA DI SINI:
+    const API_URL = "https://script.google.com/macros/s/GANTI_DENGAN_ID_DEPLOYMENT_ANDA/exec";
+
+    const DAFTAR_AGAMA = [
+      { key: "Islam", cls: "ag-islam", icon: "☪️" },
+      { key: "Kristen", cls: "ag-kristen", icon: "✝️" },
+      { key: "Katolik", cls: "ag-katolik", icon: "⛪" },
+      { key: "Hindu", cls: "ag-hindu", icon: "🕉️" },
+      { key: "Buddha", cls: "ag-buddha", icon: "☸️" },
+      { key: "Khonghucu", cls: "ag-khonghucu", icon: "🏮" }
+    ];
+
+    let semuaSiswa = [];
+    let fotoBase64 = "";
+    let fotoNama = "";
+    let dataImportSiap = [];
+    let adminToken = sessionStorage.getItem("bukuIndukAdminToken") || "";
+
+    // Manifest PWA tertanam (1 file tunggal tanpa butuh manifest.json terpisah)
+    (function setupInlineManifest() {
+      const manifest = {
+        name: "Buku Induk Siswa - SMAN 1 Nanga Pinoh",
+        short_name: "Buku Induk",
+        start_url: "./index.html",
+        display: "standalone",
+        background_color: "#090e26",
+        theme_color: "#7c3aed",
+        description: "Aplikasi Buku Induk Digital SMA Negeri 1 Nanga Pinoh terhubung Google Drive & Sheets"
+      };
+      const blob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
+      const link = document.createElement("link");
+      link.rel = "manifest";
+      link.href = URL.createObjectURL(blob);
+      document.head.appendChild(link);
+    })();
+
+    async function panggilApiGet(action) {
+      const res = await fetch(`${API_URL}?action=${encodeURIComponent(action)}`);
+      return await res.json();
+    }
+
+    async function panggilApiPost(bodyObj) {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(bodyObj)
+      });
+      return await res.json();
+    }
+
+    function hitungStatistikKelompok(listSiswa) {
+      let laki = 0;
+      let perempuan = 0;
+      const agamaMap = {
+        Islam: 0,
+        Kristen: 0,
+        Katolik: 0,
+        Hindu: 0,
+        Buddha: 0,
+        Khonghucu: 0,
+        Lainnya: 0
+      };
+
+      listSiswa.forEach(s => {
+        const jk = String(s.jenisKelamin || "").toLowerCase();
+        if (jk.includes("laki")) laki++;
+        else if (jk.includes("perempuan")) perempuan++;
+
+        const agRaw = String(s.agama || "").trim().toLowerCase();
+        if (agRaw.includes("islam")) agamaMap.Islam++;
+        else if (agRaw.includes("kristen") || agRaw.includes("protestan")) agamaMap.Kristen++;
+        else if (agRaw.includes("katolik")) agamaMap.Katolik++;
+        else if (agRaw.includes("hindu")) agamaMap.Hindu++;
+        else if (agRaw.includes("buddha") || agRaw.includes("budha")) agamaMap.Buddha++;
+        else if (agRaw.includes("khonghucu") || agRaw.includes("konghucu")) agamaMap.Khonghucu++;
+        else if (agRaw) agamaMap.Lainnya++;
+      });
+
+      return { total: listSiswa.length, laki, perempuan, agamaMap };
+    }
+
+    function renderChipsAgama(agamaMap) {
+      const html = DAFTAR_AGAMA.map(a => `
+        <div class="agama-chip ${a.cls}">
+          <span>${a.icon} ${a.key}</span>
+          <span class="ag-count">${agamaMap[a.key] || 0}</span>
+        </div>
+      `).join("");
+
+      const tambahan = (agamaMap.Lainnya || 0) > 0
+        ? `<div class="agama-chip ag-lainnya"><span>✨ Lainnya</span><span class="ag-count">${agamaMap.Lainnya}</span></div>`
+        : "";
+      return html + tambahan;
+    }
+
+    function perbaruiDashboardStatistik() {
+      const kelasDipilih = (document.getElementById("filterKelas").value || "").trim();
+      const dataScope = kelasDipilih
+        ? semuaSiswa.filter(s => String(s.kelas || "").trim() === kelasDipilih)
+        : semuaSiswa;
+
+      const statScope = hitungStatistikKelompok(dataScope);
+      const kelompokKelas = {};
+      semuaSiswa.forEach(s => {
+        const k = String(s.kelas || "").trim();
+        if (!k) return;
+        if (!kelompokKelas[k]) kelompokKelas[k] = [];
+        kelompokKelas[k].push(s);
+      });
+      const daftarKelas = Object.keys(kelompokKelas).sort();
+
+      // Update 4 Kartu Utama (mengikuti filter kelas jika ada yang diklik)
+      document.getElementById("labelStatTotal").textContent = kelasDipilih ? `Total Siswa (${kelasDipilih})` : "Total Siswa";
+      document.getElementById("subStatTotal").textContent = kelasDipilih ? "Data khusus kelas terpilih" : "Terdaftar di Buku Induk";
+      document.getElementById("statTotal").textContent = statScope.total;
+      document.getElementById("statLaki").textContent = statScope.laki;
+      document.getElementById("statPerempuan").textContent = statScope.perempuan;
+      document.getElementById("statKelas").textContent = daftarKelas.length;
+
+      const pL = statScope.total > 0 ? Math.round((statScope.laki / statScope.total) * 100) : 0;
+      const pP = statScope.total > 0 ? Math.round((statScope.perempuan / statScope.total) * 100) : 0;
+      document.getElementById("statLakiPersen").textContent = `${pL}% dari ${kelasDipilih ? kelasDipilih : "total siswa"}`;
+      document.getElementById("statPerempuanPersen").textContent = `${pP}% dari ${kelasDipilih ? kelasDipilih : "total siswa"}`;
+
+      // Update Bar Statistik Agama
+      document.getElementById("badgeScopeAgama").textContent = kelasDipilih
+        ? `Menampilkan Kelas: ${kelasDipilih} (${statScope.total} siswa)`
+        : `Menampilkan: Semua Kelas (${statScope.total} siswa)`;
+      document.getElementById("agamaChipsContainer").innerHTML = renderChipsAgama(statScope.agamaMap);
+
+      // Update Kartu Per Kelas Berwarna
+      const bar = document.getElementById("kelasSummaryBar");
+      const container = document.getElementById("kelasCardsContainer");
+      const panelSelected = document.getElementById("selectedClassPanel");
+
+      if (daftarKelas.length > 0) {
+        bar.style.display = "block";
+        container.innerHTML = daftarKelas.map((k, idx) => {
+          const st = hitungStatistikKelompok(kelompokKelas[k]);
+          const warnaClass = `kp-${(idx % 6) + 1}`;
+          const isActive = kelasDipilih === k ? "active" : "";
+
+          const agamaRingkas = DAFTAR_AGAMA
+            .filter(a => (st.agamaMap[a.key] || 0) > 0)
+            .map(a => `<span>${a.key}: ${st.agamaMap[a.key]}</span>`)
+            .join("");
+
+          return `
+            <button type="button" class="kelas-pill-card ${warnaClass} ${isActive}" onclick="pilihFilterKelasCepat('${escapeAttr(k)}')">
+              <div class="kp-head">
+                <span class="kp-name">🏫 ${escapeHtml(k)}</span>
+                <span class="kp-total-badge">${st.total} siswa</span>
+              </div>
+              <div class="kp-lp-row">
+                <span class="kp-lp-tag">👦 L: ${st.laki}</span>
+                <span class="kp-lp-tag">👧 P: ${st.perempuan}</span>
+              </div>
+              <div class="kp-agama-mini">
+                ${agamaRingkas || "<span>Belum ada data agama</span>"}
+              </div>
+            </button>
+          `;
+        }).join("");
+
+        // Jika satu kelas sedang diklik, tampilkan panel rincian menonjol di bawah kartu kelas
+        if (kelasDipilih && kelompokKelas[kelasDipilih]) {
+          const stAktif = hitungStatistikKelompok(kelompokKelas[kelasDipilih]);
+          panelSelected.classList.add("show");
+          document.getElementById("scpTitle").textContent = `📊 Rincian Lengkap Kelas: ${kelasDipilih}`;
+          document.getElementById("scpStats").innerHTML = `
+            <span class="scp-box scp-box-total">🎓 Total: ${stAktif.total} Siswa</span>
+            <span class="scp-box scp-box-l">👦 Laki-laki: ${stAktif.laki}</span>
+            <span class="scp-box scp-box-p">👧 Perempuan: ${stAktif.perempuan}</span>
+          `;
+          document.getElementById("scpAgamaGrid").innerHTML = renderChipsAgama(stAktif.agamaMap);
+        } else {
+          panelSelected.classList.remove("show");
+        }
+      } else {
+        bar.style.display = "none";
+        panelSelected.classList.remove("show");
+      }
+    }
+
+    function pilihFilterKelasCepat(kelas) {
+      document.getElementById("filterKelas").value = kelas;
+      perbaruiDashboardStatistik();
+      renderDaftar();
+    }
+
+    function terapkanStatusAdmin() {
+      const badge = document.getElementById("badgeStatusAkses");
+      if (adminToken) {
+        document.body.classList.add("is-admin");
+        badge.textContent = "Mode Admin Aktif (Dapat Menambah, Mengedit & Menghapus Data)";
+        badge.classList.add("active");
+      } else {
+        document.body.classList.remove("is-admin");
+        badge.textContent = "Mode Publik (Hanya Lihat & Cetak)";
+        badge.classList.remove("active");
+      }
+      renderDaftar();
+    }
+
+    function bukaLoginAdmin() {
+      document.getElementById("notifLogin").style.display = "none";
+      document.getElementById("formLoginAdmin").reset();
+      document.getElementById("modalLogin").classList.add("active");
+      setTimeout(() => document.getElementById("loginUsername").focus(), 100);
+    }
+
+    function tutupLoginAdmin() {
+      document.getElementById("modalLogin").classList.remove("active");
+    }
+
+    function prosesLoginAdmin(e) {
+      e.preventDefault();
+      const btn = document.getElementById("btnSubmitLogin");
+      const notif = document.getElementById("notifLogin");
+      const user = document.getElementById("loginUsername").value;
+      const pass = document.getElementById("loginPassword").value;
+
+      btn.disabled = true;
+      btn.textContent = "Memverifikasi...";
+      notif.style.display = "none";
+
+      panggilApiPost({ action: "loginAdmin", username: user, password: pass })
+        .then(function(res) {
+          btn.disabled = false;
+          btn.textContent = "Masuk sebagai Admin";
+          if (res.status === "sukses") {
+            adminToken = res.token;
+            sessionStorage.setItem("bukuIndukAdminToken", adminToken);
+            tutupLoginAdmin();
+            terapkanStatusAdmin();
+          } else {
+            notif.style.display = "block";
+            notif.className = "notif notif-gagal";
+            notif.textContent = res.pesan;
+          }
+        })
+        .catch(function(err) {
+          btn.disabled = false;
+          btn.textContent = "Masuk sebagai Admin";
+          notif.style.display = "block";
+          notif.className = "notif notif-gagal";
+          notif.textContent = "Gagal login: " + err;
+        });
+    }
+
+    function logoutAdminSekarang() {
+      const tokenLama = adminToken;
+      adminToken = "";
+      sessionStorage.removeItem("bukuIndukAdminToken");
+      terapkanStatusAdmin();
+      panggilApiPost({ action: "logoutAdmin", token: tokenLama }).catch(() => {});
+    }
+
+    function bukaFormTambah() {
+      if (!adminToken) return bukaLoginAdmin();
+      document.getElementById("judulModalForm").textContent = "Formulir Input Buku Induk Siswa";
+      document.getElementById("btnSimpan").textContent = "Simpan ke Buku Induk";
+      document.getElementById("editRowNumber").value = "";
+      document.getElementById("formBukuInduk").reset();
+      document.getElementById("foto").required = true;
+      document.getElementById("labelUploadFoto").textContent = "Upload Pas Foto (File Gambar) *";
+      document.getElementById("hintEditFoto").style.display = "none";
+      document.getElementById("previewFoto").style.display = "none";
+      fotoBase64 = "";
+      fotoNama = "";
+      document.getElementById("notif").style.display = "none";
+      document.getElementById("modalForm").classList.add("active");
+    }
+
+    function bukaFormEdit(indexTersaring) {
+      if (!adminToken) return bukaLoginAdmin();
+      const daftar = getSiswaTersaring();
+      const s = daftar[indexTersaring];
+      if (!s) return;
+
+      document.getElementById("judulModalForm").textContent = "Edit Data Buku Induk Siswa";
+      document.getElementById("btnSimpan").textContent = "Simpan Perubahan Data";
+      document.getElementById("editRowNumber").value = s.rowNumber;
+      document.getElementById("nama").value = s.nama;
+      document.getElementById("kelas").value = s.kelas;
+      document.getElementById("nis").value = s.nis;
+      document.getElementById("nisn").value = s.nisn;
+      document.getElementById("tempatLahir").value = s.tempatLahir;
+      document.getElementById("tanggalLahir").value = s.tanggalLahir;
+      document.getElementById("jenisKelamin").value = s.jenisKelamin;
+      document.getElementById("agama").value = s.agama;
+      document.getElementById("namaAyah").value = s.namaAyah;
+      document.getElementById("namaIbu").value = s.namaIbu;
+      document.getElementById("alamat").value = s.alamat;
+
+      document.getElementById("foto").value = "";
+      document.getElementById("foto").required = false;
+      document.getElementById("labelUploadFoto").textContent = "Ganti Pas Foto (Opsional)";
+      document.getElementById("hintEditFoto").style.display = "block";
+      fotoBase64 = "";
+      fotoNama = "";
+
+      const img = document.getElementById("previewFoto");
+      const existingImg = konversiPreviewFotoClient(s.fotoUrl || s.linkFoto);
+      if (existingImg) {
+        img.src = existingImg;
+        img.style.display = "inline-block";
+      } else {
+        img.style.display = "none";
+      }
+
+      document.getElementById("notif").style.display = "none";
+      document.getElementById("modalForm").classList.add("active");
+    }
+
+    function tutupForm() {
+      document.getElementById("modalForm").classList.remove("active");
+    }
+
+    function bukaExcel() {
+      if (!adminToken) return bukaLoginAdmin();
+      document.getElementById("notifExcel").style.display = "none";
+      document.getElementById("modalExcel").classList.add("active");
+    }
+
+    function tutupExcel() {
+      document.getElementById("modalExcel").classList.remove("active");
+    }
+
+    function konversiPreviewFotoClient(rawUrl) {
+      const url = String(rawUrl || "").trim();
+      if (!url) return "";
+      const matchFileD = url.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+      const matchIdParam = url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      const fileId = (matchFileD && matchFileD[1]) || (matchIdParam && matchIdParam[1]) || "";
+      if (fileId) {
+        return "https://drive.google.com/thumbnail?id=" + fileId + "&sz=w600";
+      }
+      return url;
+    }
+
+    function handleFoto(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      fotoNama = file.name;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        fotoBase64 = e.target.result;
+        const img = document.getElementById("previewFoto");
+        img.src = fotoBase64;
+        img.style.display = "inline-block";
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function muatDataSiswa() {
+      panggilApiGet("getDaftarSiswa")
+        .then(function(res) {
+          semuaSiswa = (res && res.data) || [];
+          perbaruiPilihanKelas();
+          perbaruiDashboardStatistik();
+          renderDaftar();
+        })
+        .catch(function(err) {
+          document.getElementById("daftarSiswa").innerHTML =
+            `<div class="empty-state">Gagal memuat data: ${escapeHtml(String(err))}<br><small>Pastikan API_URL sudah diisi dengan URL Web App Google Apps Script (/exec) yang benar.</small></div>`;
+        });
+    }
+
+    function perbaruiPilihanKelas() {
+      const filterSelect = document.getElementById("filterKelas");
+      const datalist = document.getElementById("daftarPilihanKelas");
+      const nilaiSebelumnya = filterSelect.value;
+
+      const kelasUnik = [...new Set(
+        semuaSiswa
+          .map(s => String(s.kelas || "").trim())
+          .filter(k => k !== "")
+      )].sort();
+
+      filterSelect.innerHTML = `<option value="">Semua Kelas (${semuaSiswa.length})</option>` +
+        kelasUnik.map(k => `<option value="${escapeAttr(k)}">${escapeHtml(k)}</option>`).join("");
+
+      if (kelasUnik.includes(nilaiSebelumnya)) {
+        filterSelect.value = nilaiSebelumnya;
+      }
+
+      datalist.innerHTML = kelasUnik
+        .map(k => `<option value="${escapeAttr(k)}">`)
+        .join("");
+    }
+
+    function getSiswaTersaring() {
+      const keyword = (document.getElementById("cariInput").value || "").toLowerCase().trim();
+      const kelasDipilih = (document.getElementById("filterKelas").value || "").trim();
+
+      return semuaSiswa.filter(item => {
+        const cocokKelas = !kelasDipilih || String(item.kelas || "").trim() === kelasDipilih;
+        if (!cocokKelas) return false;
+        if (!keyword) return true;
+        return (
+          item.nama.toLowerCase().includes(keyword) ||
+          item.kelas.toLowerCase().includes(keyword) ||
+          item.nis.toLowerCase().includes(keyword) ||
+          item.nisn.toLowerCase().includes(keyword)
+        );
+      });
+    }
+
+    function renderDaftar() {
+      const container = document.getElementById("daftarSiswa");
+      const tersaring = getSiswaTersaring();
+
+      if (tersaring.length === 0) {
+        container.innerHTML = `<div class="empty-state">Belum ada data siswa yang ditampilkan.</div>`;
+        return;
+      }
+
+      container.innerHTML = tersaring.map((s, idx) => {
+        const previewSrc = konversiPreviewFotoClient(s.fotoUrl || s.linkFoto);
+        const fotoHtml = previewSrc
+          ? `<img src="${escapeAttr(previewSrc)}" alt="Pas Foto ${escapeAttr(s.nama)}" onerror="this.parentElement.innerHTML='<span>Gagal Muat Foto</span>'">`
+          : `<span>Tanpa Foto</span>`;
+
+        const tombolAdmin = adminToken
+          ? `<button type="button" class="btn-card-edit" onclick="bukaFormEdit(${idx})">Edit</button>
+             <button type="button" class="btn-card-delete" onclick="konfirmasiHapusSiswa(${idx})">Hapus</button>`
+          : "";
+
+        return `
+          <article class="student-card">
+            <div class="card-top">
+              <div class="photo-frame">${fotoHtml}</div>
+              <div class="student-main-info">
+                <h3>${escapeHtml(s.nama)}</h3>
+                ${s.kelas ? `<span class="badge kelas">Kelas: ${escapeHtml(s.kelas)}</span>` : ""}
+                <span class="badge">NIS: ${escapeHtml(s.nis)}</span>
+                <span class="badge nisn">NISN: ${escapeHtml(s.nisn)}</span>
+              </div>
+            </div>
+            <div class="card-details">
+              <div class="detail-row"><span class="detail-label">Kelas</span><span class="detail-value">${escapeHtml(s.kelas || "-")}</span></div>
+              <div class="detail-row"><span class="detail-label">Tempat Lahir</span><span class="detail-value">${escapeHtml(s.tempatLahir)}</span></div>
+              <div class="detail-row"><span class="detail-label">Tanggal Lahir</span><span class="detail-value">${escapeHtml(s.tanggalLahir)}</span></div>
+              <div class="detail-row"><span class="detail-label">Jenis Kelamin</span><span class="detail-value">${escapeHtml(s.jenisKelamin)}</span></div>
+              <div class="detail-row"><span class="detail-label">Agama</span><span class="detail-value">${escapeHtml(s.agama)}</span></div>
+              <div class="detail-row"><span class="detail-label">Nama Ayah</span><span class="detail-value">${escapeHtml(s.namaAyah)}</span></div>
+              <div class="detail-row"><span class="detail-label">Nama Ibu</span><span class="detail-value">${escapeHtml(s.namaIbu)}</span></div>
+              <div class="detail-row"><span class="detail-label">Alamat</span><span class="detail-value">${escapeHtml(s.alamat)}</span></div>
+            </div>
+            <div class="card-footer-actions">
+              ${tombolAdmin}
+              <button type="button" class="btn-card-print" onclick="cetakProfilSiswa(${idx})">Cetak / PDF Profil</button>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function konfirmasiHapusSiswa(indexTersaring) {
+      if (!adminToken) return bukaLoginAdmin();
+      const daftar = getSiswaTersaring();
+      const s = daftar[indexTersaring];
+      if (!s) return;
+
+      if (!confirm(`Yakin ingin menghapus data siswa "${s.nama}" (NIS: ${s.nis}) dari Buku Induk?`)) {
+        return;
+      }
+
+      panggilApiPost({ action: "hapusDataSiswa", rowNumber: s.rowNumber, token: adminToken })
+        .then(function(res) {
+          if (res.status === "sukses") {
+            muatDataSiswa();
+          } else {
+            alert(res.pesan);
+            if (res.pesan.includes("Akses ditolak")) logoutAdminSekarang();
+          }
+        })
+        .catch(function(err) {
+          alert("Gagal menghapus: " + err);
+        });
+    }
+
+    function submitSiswa(e) {
+      e.preventDefault();
+      if (!adminToken) return bukaLoginAdmin();
+
+      const btn = document.getElementById("btnSimpan");
+      const notif = document.getElementById("notif");
+      const editRowNumber = document.getElementById("editRowNumber").value;
+      const isEdit = editRowNumber !== "";
+
+      btn.disabled = true;
+      btn.textContent = isEdit ? "Menyimpan perubahan..." : "Menyimpan data dan foto...";
+      notif.style.display = "none";
+
+      const payload = {
+        rowNumber: editRowNumber,
+        nama: document.getElementById("nama").value.trim(),
+        kelas: document.getElementById("kelas").value.trim(),
+        nis: document.getElementById("nis").value.trim(),
+        nisn: document.getElementById("nisn").value.trim(),
+        tempatLahir: document.getElementById("tempatLahir").value.trim(),
+        tanggalLahir: document.getElementById("tanggalLahir").value,
+        jenisKelamin: document.getElementById("jenisKelamin").value,
+        agama: document.getElementById("agama").value,
+        namaAyah: document.getElementById("namaAyah").value.trim(),
+        namaIbu: document.getElementById("namaIbu").value.trim(),
+        alamat: document.getElementById("alamat").value.trim(),
+        fotoData: fotoBase64,
+        fotoName: fotoNama
+      };
+
+      const handlerSukses = function(res) {
+        btn.disabled = false;
+        btn.textContent = isEdit ? "Simpan Perubahan Data" : "Simpan ke Buku Induk";
+        notif.style.display = "block";
+        if (res.status === "sukses") {
+          notif.className = "notif notif-sukses";
+          notif.textContent = res.pesan;
+          if (!isEdit) {
+            document.getElementById("formBukuInduk").reset();
+            document.getElementById("previewFoto").style.display = "none";
+            fotoBase64 = "";
+            fotoNama = "";
+          }
+          muatDataSiswa();
+        } else {
+          notif.className = "notif notif-gagal";
+          notif.textContent = res.pesan;
+          if (res.pesan.includes("Akses ditolak")) logoutAdminSekarang();
+        }
+      };
+
+      const handlerGagal = function(err) {
+        btn.disabled = false;
+        btn.textContent = isEdit ? "Simpan Perubahan Data" : "Simpan ke Buku Induk";
+        notif.style.display = "block";
+        notif.className = "notif notif-gagal";
+        notif.textContent = "Kesalahan koneksi: " + err;
+      };
+
+      panggilApiPost({
+        action: isEdit ? "updateDataSiswa" : "simpanDataSiswa",
+        payload: payload,
+        token: adminToken
+      }).then(handlerSukses).catch(handlerGagal);
+    }
+
+    function cetakRekapPDF() {
+      const daftar = getSiswaTersaring();
+      if (daftar.length === 0) {
+        alert("Tidak ada data siswa untuk dicetak.");
+        return;
+      }
+
+      const kelasDipilih = (document.getElementById("filterKelas").value || "").trim();
+      const subJudul = kelasDipilih ? `KELAS: ${kelasDipilih}` : "SEMUA KELAS";
+      const tanggalCetak = new Date().toLocaleDateString("id-ID", {
+        day: "2-digit", month: "long", year: "numeric"
+      });
+
+      const barisHtml = daftar.map((s, i) => {
+        const imgUrl = konversiPreviewFotoClient(s.fotoUrl || s.linkFoto);
+        const fotoTag = imgUrl
+          ? `<img src="${escapeAttr(imgUrl)}" class="print-foto-kecil" alt="Foto">`
+          : `-`;
+
+        return `
+          <tr>
+            <td style="text-align:center;">${i + 1}</td>
+            <td style="text-align:center;">${fotoTag}</td>
+            <td><strong>${escapeHtml(s.nama)}</strong><br>Kelas: ${escapeHtml(s.kelas || "-")}</td>
+            <td>NIS: ${escapeHtml(s.nis)}<br>NISN: ${escapeHtml(s.nisn)}</td>
+            <td>${escapeHtml(s.tempatLahir)},<br>${escapeHtml(s.tanggalLahir)}</td>
+            <td>${escapeHtml(s.jenisKelamin)}<br>(${escapeHtml(s.agama)})</td>
+            <td>Ayah: ${escapeHtml(s.namaAyah)}<br>Ibu: ${escapeHtml(s.namaIbu)}</td>
+            <td>${escapeHtml(s.alamat)}</td>
+          </tr>
+        `;
+      }).join("");
+
+      const printArea = document.getElementById("printArea");
+      printArea.innerHTML = `
+        <div class="print-kop">
+          <h2>${escapeHtml(NAMA_SEKOLAH)}</h2>
+          <h3>REKAPITULASI BUKU INDUK PESERTA DIDIK TAHUN 2026-2027 (${escapeHtml(subJudul)})</h3>
+          <p>Tanggal Cetak: ${escapeHtml(tanggalCetak)} | Total Siswa: ${daftar.length} orang</p>
+        </div>
+        <table class="print-table">
+          <thead>
+            <tr>
+              <th style="width:32px;">No</th>
+              <th style="width:55px;">Foto</th>
+              <th>Nama &amp; Kelas</th>
+              <th>NIS / NISN</th>
+              <th>Tempat, Tgl Lahir</th>
+              <th>L/P &amp; Agama</th>
+              <th>Nama Orang Tua</th>
+              <th>Alamat</th>
+            </tr>
+          </thead>
+          <tbody>${barisHtml}</tbody>
+        </table>
+        <div class="print-ttd">
+          <div class="print-ttd-box">
+            <p>Mengetahui,<br>Kepala Sekolah</p>
+            <br><br><br>
+            <p><strong>__________________________</strong></p>
+          </div>
+        </div>
+      `;
+
+      setTimeout(() => window.print(), 350);
+    }
+
+    function cetakProfilSiswa(indexTersaring) {
+      const daftar = getSiswaTersaring();
+      const s = daftar[indexTersaring];
+      if (!s) return;
+
+      const tanggalCetak = new Date().toLocaleDateString("id-ID", {
+        day: "2-digit", month: "long", year: "numeric"
+      });
+      const imgUrl = konversiPreviewFotoClient(s.fotoUrl || s.linkFoto);
+      const fotoTag = imgUrl
+        ? `<img src="${escapeAttr(imgUrl)}" class="profil-cetak-foto" alt="Pas Foto">`
+        : `<div class="profil-cetak-foto" style="display:flex;align-items:center;justify-content:center;font-size:12px;">Tanpa Foto</div>`;
+
+      const printArea = document.getElementById("printArea");
+      printArea.innerHTML = `
+        <div class="print-kop">
+          <h2>${escapeHtml(NAMA_SEKOLAH)}</h2>
+          <h3>LEMBAR DATA BUKU INDUK SISWA</h3>
+          <p>Dicetak pada: ${escapeHtml(tanggalCetak)}</p>
+        </div>
+        <div class="profil-cetak-box">
+          <div class="profil-cetak-flex">
+            ${fotoTag}
+            <table class="profil-cetak-tabel">
+              <tr><td style="width:170px;"><strong>Nama Lengkap</strong></td><td>: ${escapeHtml(s.nama)}</td></tr>
+              <tr><td><strong>Kelas</strong></td><td>: ${escapeHtml(s.kelas || "-")}</td></tr>
+              <tr><td><strong>NIS / NISN</strong></td><td>: ${escapeHtml(s.nis)} / ${escapeHtml(s.nisn)}</td></tr>
+              <tr><td><strong>Tempat, Tanggal Lahir</strong></td><td>: ${escapeHtml(s.tempatLahir)}, ${escapeHtml(s.tanggalLahir)}</td></tr>
+              <tr><td><strong>Jenis Kelamin</strong></td><td>: ${escapeHtml(s.jenisKelamin)}</td></tr>
+              <tr><td><strong>Agama</strong></td><td>: ${escapeHtml(s.agama)}</td></tr>
+              <tr><td><strong>Nama Ayah Kandung</strong></td><td>: ${escapeHtml(s.namaAyah)}</td></tr>
+              <tr><td><strong>Nama Ibu Kandung</strong></td><td>: ${escapeHtml(s.namaIbu)}</td></tr>
+              <tr><td><strong>Alamat Lengkap</strong></td><td>: ${escapeHtml(s.alamat)}</td></tr>
+            </table>
+          </div>
+          <div class="print-ttd">
+            <div class="print-ttd-box">
+              <p>Kepala Sekolah,</p>
+              <br><br><br>
+              <p><strong>__________________________</strong></p>
+            </div>
+          </div>
+        </div>
+      `;
+
+      setTimeout(() => window.print(), 350);
+    }
+
+    function unduhTemplateExcel() {
+      const contoh = [
+        {
+          nama: "Budi Santoso",
+          kelas: "X IPA 1",
+          nis: "2026001",
+          nisn: "0081234567",
+          tempat_lahir: "Nanga Pinoh",
+          tanggal_lahir: "2010-05-14",
+          jenis_kelamin: "Laki-laki",
+          agama: "Islam",
+          nama_ayah: "Hendra Santoso",
+          nama_ibu: "Siti Aminah",
+          alamat: "Jl. Juang No. 12, Nanga Pinoh",
+          link_foto: "https://drive.google.com/file/d/CONTOH_ID_FILE_FOTO/view?usp=sharing"
+        }
+      ];
+      const ws = XLSX.utils.json_to_sheet(contoh);
+      ws["!cols"] = [
+        { wch: 22 }, { wch: 14 }, { wch: 12 }, { wch: 14 }, { wch: 16 }, { wch: 14 },
+        { wch: 14 }, { wch: 12 }, { wch: 20 }, { wch: 20 }, { wch: 30 }, { wch: 48 }
+      ];
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "TemplateSiswa");
+      XLSX.writeFile(wb, "Template_Buku_Induk_Siswa.xlsx");
+    }
+
+    function eksporDataExcel() {
+      const daftarEkspor = getSiswaTersaring();
+      if (!daftarEkspor || daftarEkspor.length === 0) {
+        alert("Belum ada data siswa yang tampil untuk diekspor.");
+        return;
+      }
+
+      const kelasDipilih = (document.getElementById("filterKelas").value || "").trim();
+      const rows = daftarEkspor.map((s, idx) => ({
+        no: idx + 1,
+        nama: s.nama,
+        kelas: s.kelas,
+        nis: s.nis,
+        nisn: s.nisn,
+        tempat_lahir: s.tempatLahir,
+        tanggal_lahir: s.tanggalLahir,
+        jenis_kelamin: s.jenisKelamin,
+        agama: s.agama,
+        nama_ayah: s.namaAyah,
+        nama_ibu: s.namaIbu,
+        alamat: s.alamat,
+        link_foto: s.linkFoto || s.fotoUrl,
+        preview_foto: s.fotoUrl
+      }));
+
+      const ws = XLSX.utils.json_to_sheet(rows);
+      ws["!cols"] = [
+        { wch: 5 }, { wch: 22 }, { wch: 14 }, { wch: 12 }, { wch: 14 }, { wch: 16 }, { wch: 14 },
+        { wch: 14 }, { wch: 12 }, { wch: 20 }, { wch: 20 }, { wch: 30 }, { wch: 48 }, { wch: 48 }
+      ];
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "DataBukuInduk");
+      const namaFile = kelasDipilih
+        ? `Buku_Induk_Kelas_${kelasDipilih.replace(/[^\w-]/g, "_")}.xlsx`
+        : "Ekspor_Buku_Induk_Siswa.xlsx";
+      XLSX.writeFile(wb, namaFile);
+    }
+
+    function bacaFileExcel(event) {
+      const file = event.target.files[0];
+      const notif = document.getElementById("notifExcel");
+      const btnImport = document.getElementById("btnImportExcel");
+      const wrap = document.getElementById("wrapPreviewExcel");
+      const table = document.getElementById("tabelPreviewExcel");
+
+      notif.style.display = "none";
+      dataImportSiap = [];
+      btnImport.disabled = true;
+      wrap.style.display = "none";
+
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: "array" });
+          const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+          const rawRows = XLSX.utils.sheet_to_json(firstSheet, { defval: "" });
+
+          dataImportSiap = rawRows
+            .map(r => {
+              const rawLink = String(
+                r.link_foto || r["Link Foto"] || r["Link Pas Foto"] || r.foto_url || ""
+              ).trim();
+
+              return {
+                nama: r.nama || r["Nama Lengkap"] || r["Nama"] || "",
+                kelas: r.kelas || r["Kelas"] || r["Nama Kelas"] || "",
+                nis: r.nis || r["NIS"] || "",
+                nisn: r.nisn || r["NISN"] || "",
+                tempatLahir: r.tempat_lahir || r["Tempat Lahir"] || "",
+                tanggalLahir: r.tanggal_lahir || r["Tanggal Lahir"] || "",
+                jenisKelamin: r.jenis_kelamin || r["Jenis Kelamin"] || "",
+                agama: r.agama || r["Agama"] || "",
+                namaAyah: r.nama_ayah || r["Nama Ayah"] || "",
+                namaIbu: r.nama_ibu || r["Nama Ibu"] || "",
+                alamat: r.alamat || r["Alamat"] || "",
+                linkFoto: rawLink,
+                fotoUrl: konversiPreviewFotoClient(rawLink)
+              };
+            })
+            .filter(item => String(item.nama || "").trim() !== "");
+
+          if (dataImportSiap.length === 0) {
+            notif.style.display = "block";
+            notif.className = "notif notif-gagal";
+            notif.textContent = "File tidak berisi data nama siswa yang valid.";
+            return;
+          }
+
+          table.innerHTML = `
+            <thead>
+              <tr>
+                <th>No</th>
+                <th>Preview Foto</th>
+                <th>Nama</th>
+                <th>Kelas</th>
+                <th>NIS</th>
+                <th>NISN</th>
+                <th>Lahir</th>
+                <th>JK</th>
+                <th>Agama</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${dataImportSiap.map((d, idx) => {
+                const thumbCell = d.fotoUrl
+                  ? `<img src="${escapeAttr(d.fotoUrl)}" class="thumb-preview-excel" alt="Foto" onerror="this.outerHTML='<span style=\\'color:#b91c1c;font-size:11px;\\'>Link Error</span>'">`
+                  : `<span style="color:#64748b;font-size:11px;">Kosong</span>`;
+
+                return `
+                  <tr>
+                    <td>${idx + 1}</td>
+                    <td>${thumbCell}</td>
+                    <td>${escapeHtml(d.nama)}</td>
+                    <td>${escapeHtml(d.kelas)}</td>
+                    <td>${escapeHtml(d.nis)}</td>
+                    <td>${escapeHtml(d.nisn)}</td>
+                    <td>${escapeHtml(d.tempatLahir)}, ${escapeHtml(d.tanggalLahir)}</td>
+                    <td>${escapeHtml(d.jenisKelamin)}</td>
+                    <td>${escapeHtml(d.agama)}</td>
+                  </tr>
+                `;
+              }).join("")}
+            </tbody>
+          `;
+
+          wrap.style.display = "block";
+          btnImport.disabled = false;
+        } catch (err) {
+          notif.style.display = "block";
+          notif.className = "notif notif-gagal";
+          notif.textContent = "Gagal membaca file Excel: " + err.message;
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function prosesImportExcel() {
+      if (!adminToken) return bukaLoginAdmin();
+      if (dataImportSiap.length === 0) return;
+
+      const btnImport = document.getElementById("btnImportExcel");
+      const notif = document.getElementById("notifExcel");
+
+      btnImport.disabled = true;
+      btnImport.textContent = "Mengimport data ke Google Sheets...";
+      notif.style.display = "none";
+
+      panggilApiPost({
+        action: "importDataSiswaMassal",
+        list: dataImportSiap,
+        token: adminToken
+      })
+        .then(function(res) {
+          btnImport.disabled = false;
+          btnImport.textContent = "3. Import Data ke Buku Induk";
+          notif.style.display = "block";
+          if (res.status === "sukses") {
+            notif.className = "notif notif-sukses";
+            notif.textContent = res.pesan;
+            document.getElementById("fileExcel").value = "";
+            document.getElementById("wrapPreviewExcel").style.display = "none";
+            dataImportSiap = [];
+            muatDataSiswa();
+          } else {
+            notif.className = "notif notif-gagal";
+            notif.textContent = res.pesan;
+            if (res.pesan.includes("Akses ditolak")) logoutAdminSekarang();
+          }
+        })
+        .catch(function(err) {
+          btnImport.disabled = false;
+          btnImport.textContent = "3. Import Data ke Buku Induk";
+          notif.style.display = "block";
+          notif.className = "notif notif-gagal";
+          notif.textContent = "Kesalahan import: " + err;
+        });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function escapeAttr(str) {
+      return escapeHtml(str).replace(/'/g, "&#39;");
+    }
+
+    window.onload = function() {
+      terapkanStatusAdmin();
+      muatDataSiswa();
+    };
+  </script>
+</body>
+</html>
